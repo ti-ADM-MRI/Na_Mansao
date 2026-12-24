@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><?= config.tituloPagina ?> — Contagem Regressiva</title>
+
+  <!-- Meta tags Open Graph para prévia elegante no WhatsApp -->
+  <meta property="og:title" content="<?= config.tituloPagina ?> — Contagem Regressiva" />
+  <meta property="og:description" content="Acompanhe ao vivo a contagem para a nossa confraternização na Mansão!" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0d0f14" />
+
+  <!-- Fontes elegantes com fallback seguro do sistema -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Estilos separados (styles.html) -->
+  <?!= include('styles'); ?>
+</head>
+<body class="flex items-center justify-center px-4 py-6 sm:p-6">
+  <!-- Partículas douradas suaves de ambiente e celebração -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- Cartão minimalista centralizado -->
+  <main class="glass-card w-full max-w-xl rounded-3xl px-5 py-7 sm:px-10 sm:py-10 text-center">
+    <!-- Fachada clássica da Mansão (sem estrela) -->
+    <div class="mb-3 flex justify-center">
+      <svg
+        class="icon-glow w-40 sm:w-52 h-auto"
+        viewBox="0 0 240 160"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Fachada da Mansão"
+      >
+        <defs>
+          <linearGradient id="mansionGold" x1="20" y1="20" x2="220" y2="150" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f2dc9b" />
+            <stop offset="50%" stop-color="#d8b467" />
+            <stop offset="100%" stop-color="#c9a252" />
+          </linearGradient>
+        </defs>
+
+        <g stroke="url(#mansionGold)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="142" x2="55" y2="142" />
+          <line x1="185" y1="142" x2="228" y2="142" />
+
+          <path d="M21 142 V129 H70.5" />
+          <path d="M219 142 V129 H169.5" />
+
+          <line x1="23" y1="63" x2="23" y2="129" />
+          <line x1="217" y1="63" x2="217" y2="129" />
+
+          <path d="M16 54 H68" />
+          <path d="M16 54 L21 63 H72" />
+          <path d="M224 54 H172" />
+          <path d="M224 54 L219 63 H168" />
+
+          <path d="M20 54 V44 H80.5" />
+          <path d="M220 54 V44 H159.5" />
+          <g stroke-width="1.8">
+            <line x1="26" y1="44" x2="26" y2="54" />
+            <line x1="32" y1="44" x2="32" y2="54" />
+            <line x1="38" y1="44" x2="38" y2="54" />
+            <line x1="44" y1="44" x2="44" y2="54" />
+            <line x1="50" y1="44" x2="50" y2="54" />
+            <line x1="56" y1="44" x2="56" y2="54" />
+            <line x1="62" y1="44" x2="62" y2="54" />
+
+            <line x1="178" y1="44" x2="178" y2="54" />
+            <line x1="184" y1="44" x2="184" y2="54" />
+            <line x1="190" y1="44" x2="190" y2="54" />
+            <line x1="196" y1="44" x2="196" y2="54" />
+            <line x1="202" y1="44" x2="202" y2="54" />
+            <line x1="208" y1="44" x2="208" y2="54" />
+            <line x1="214" y1="44" x2="214" y2="54" />
+          </g>
+
+          <line x1="38" y1="44" x2="63" y2="30" />
+          <line x1="63" y1="30" x2="105.5" y2="30" />
+          <line x1="202" y1="44" x2="177" y2="30" />
+          <line x1="177" y1="30" x2="134.5" y2="30" />
+
+          <path d="M64 30 V24 H74 V30" />
+          <rect x="61.5" y="20" width="15" height="4" rx="0.6" />
+          <path d="M166 30 V24 H176 V30" />
+          <rect x="163.5" y="20" width="15" height="4" rx="0.6" />
+
+          <path d="M120 22 L68 51 V54 H172 V51 Z" />
+          <path d="M120 27.5 L78.5 50.5 H161.5 Z" stroke-width="1.9" />
+          <rect x="72" y="54" width="96" height="6" />
+
+          <rect x="74.5" y="60" width="9" height="3" rx="0.5" />
+          <line x1="76.5" y1="63" x2="76.5" y2="123" />
+          <line x1="81.5" y1="63" x2="81.5" y2="123" />
+          <rect x="74.5" y="123" width="9" height="3" rx="0.5" />
+
+          <rect x="96.5" y="60" width="9" height="3" rx="0.5" />
+          <line x1="98.5" y1="63" x2="98.5" y2="123" />
+          <line x1="103.5" y1="63" x2="103.5" y2="123" />
+          <rect x="96.5" y="123" width="9" height="3" rx="0.5" />
+
+          <rect x="134.5" y="60" width="9" height="3" rx="0.5" />
+          <line x1="136.5" y1="63" x2="136.5" y2="123" />
+          <line x1="141.5" y1="63" x2="141.5" y2="123" />
+          <rect x="134.5" y="123" width="9" height="3" rx="0.5" />
+
+          <rect x="156.5" y="60" width="9" height="3" rx="0.5" />
+          <line x1="158.5" y1="63" x2="158.5" y2="123" />
+          <line x1="163.5" y1="63" x2="163.5" y2="123" />
+          <rect x="156.5" y="123" width="9" height="3" rx="0.5" />
+
+          <line x1="81.5" y1="81" x2="98.5" y2="81" />
+          <line x1="81.5" y1="89" x2="98.5" y2="89" />
+          <line x1="81.5" y1="93" x2="98.5" y2="93" />
+          <g stroke-width="1.6">
+            <line x1="85.8" y1="81" x2="85.8" y2="89" />
+            <line x1="90" y1="81" x2="90" y2="89" />
+            <line x1="94.2" y1="81" x2="94.2" y2="89" />
+          </g>
+          <path d="M85.5 81 V73 A4.5 4.5 0 0 1 94.5 73 V81" stroke-width="1.8" />
+
+          <line x1="103.5" y1="81" x2="136.5" y2="81" />
+          <line x1="103.5" y1="89" x2="136.5" y2="89" />
+          <line x1="103.5" y1="93" x2="136.5" y2="93" />
+          <g stroke-width="1.6">
+            <line x1="108" y1="81" x2="108" y2="89" />
+            <line x1="112.8" y1="81" x2="112.8" y2="89" />
+            <line x1="117.6" y1="81" x2="117.6" y2="89" />
+            <line x1="122.4" y1="81" x2="122.4" y2="89" />
+            <line x1="127.2" y1="81" x2="127.2" y2="89" />
+            <line x1="132" y1="81" x2="132" y2="89" />
+          </g>
+          <path d="M111.5 81 V74.5 A8.5 8.5 0 0 1 128.5 74.5 V81" stroke-width="1.8" />
+          <line x1="111.5" y1="74.5" x2="128.5" y2="74.5" stroke-width="1.5" />
+          <line x1="120" y1="66" x2="120" y2="81" stroke-width="1.5" />
+
+          <line x1="141.5" y1="81" x2="158.5" y2="81" />
+          <line x1="141.5" y1="89" x2="158.5" y2="89" />
+          <line x1="141.5" y1="93" x2="158.5" y2="93" />
+          <g stroke-width="1.6">
+            <line x1="145.8" y1="81" x2="145.8" y2="89" />
+            <line x1="150" y1="81" x2="150" y2="89" />
+            <line x1="154.2" y1="81" x2="154.2" y2="89" />
+          </g>
+          <path d="M145.5 81 V73 A4.5 4.5 0 0 1 154.5 73 V81" stroke-width="1.8" />
+
+          <path d="M85.5 119 V105 A4.5 4.5 0 0 1 94.5 105 V119 Z" stroke-width="1.8" />
+          <line x1="85.5" y1="105" x2="94.5" y2="105" stroke-width="1.4" />
+
+          <path d="M109.5 126 V109 A10.5 10.5 0 0 1 130.5 109 V126" stroke-width="1.9" />
+          <line x1="109.5" y1="109" x2="130.5" y2="109" stroke-width="1.6" />
+          <line x1="120" y1="109" x2="120" y2="126" stroke-width="1.6" />
+
+          <path d="M145.5 119 V105 A4.5 4.5 0 0 1 154.5 105 V119 Z" stroke-width="1.8" />
+          <line x1="145.5" y1="105" x2="154.5" y2="105" stroke-width="1.4" />
+
+          <rect x="33" y="69" width="13" height="18" rx="0.4" stroke-width="1.8" />
+          <line x1="39.5" y1="69" x2="39.5" y2="87" stroke-width="1.4" />
+          <line x1="33" y1="78" x2="46" y2="78" stroke-width="1.4" />
+
+          <rect x="54" y="69" width="13" height="18" rx="0.4" stroke-width="1.8" />
+          <line x1="60.5" y1="69" x2="60.5" y2="87" stroke-width="1.4" />
+          <line x1="54" y1="78" x2="67" y2="78" stroke-width="1.4" />
+
+          <path d="M31.5 99.5 L39.5 94 L47.5 99.5 Z" stroke-width="1.7" />
+          <rect x="33" y="103" width="13" height="18" rx="0.4" stroke-width="1.8" />
+          <line x1="39.5" y1="103" x2="39.5" y2="121" stroke-width="1.4" />
+          <line x1="33" y1="112" x2="46" y2="112" stroke-width="1.4" />
+
+          <path d="M52.5 99.5 L60.5 94 L68.5 99.5 Z" stroke-width="1.7" />
+          <rect x="54" y="103" width="13" height="18" rx="0.4" stroke-width="1.8" />
+          <line x1="60.5" y1="103" x2="60.5" y2="121" stroke-width="1.4" />
+          <line x1="54" y1="112" x2="67" y2="112" stroke-width="1.4" />
+
+          <rect x="173" y="69" width="13" height="18" rx="0.4" stroke-width="1.8" />
+          <line x1="179.5" y1="69" x2="179.5" y2="87" stroke-width="1.4" />
+          <line x1="173" y1="78" x2="186" y2="78" stroke-width="1.4" />
+
+          <rect x="194" y="69" width="13" height="18" rx="0.4" stroke-width="1.8" />
+          <line x1="200.5" y1="69" x2="200.5" y2="87" stroke-width="1.4" />
+          <line x1="194" y1="78" x2="207" y2="78" stroke-width="1.4" />
+
+          <path d="M171.5 99.5 L179.5 94 L187.5 99.5 Z" stroke-width="1.7" />
+          <rect x="173" y="103" width="13" height="18" rx="0.4" stroke-width="1.8" />
+          <line x1="179.5" y1="103" x2="179.5" y2="121" stroke-width="1.4" />
+          <line x1="173" y1="112" x2="186" y2="112" stroke-width="1.4" />
+
+          <path d="M192.5 99.5 L200.5 94 L208.5 99.5 Z" stroke-width="1.7" />
+          <rect x="194" y="103" width="13" height="18" rx="0.4" stroke-width="1.8" />
+          <line x1="200.5" y1="103" x2="200.5" y2="121" stroke-width="1.4" />
+          <line x1="194" y1="112" x2="207" y2="112" stroke-width="1.4" />
+
+          <rect x="54" y="135" width="11" height="3.2" rx="0.4" />
+          <rect x="55" y="138.2" width="9" height="10.8" />
+          <rect x="175" y="135" width="11" height="3.2" rx="0.4" />
+          <rect x="176" y="138.2" width="9" height="10.8" />
+
+          <line x1="74.5" y1="126" x2="62.5" y2="135" />
+          <line x1="79" y1="126" x2="64" y2="149" />
+          <line x1="165.5" y1="126" x2="177.5" y2="135" />
+          <line x1="161" y1="126" x2="176" y2="149" />
+
+          <line x1="74.5" y1="126" x2="165.5" y2="126" />
+          <line x1="75.1" y1="132" x2="164.9" y2="132" />
+          <line x1="71.2" y1="138" x2="168.8" y2="138" />
+          <line x1="67.6" y1="143.5" x2="172.4" y2="143.5" />
+          <line x1="64" y1="149" x2="176" y2="149" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- Eyebrow -->
+    <p class="text-[11px] sm:text-xs font-medium uppercase tracking-[0.28em] text-[#d8b467] mb-2">
+      <?= config.eyebrow ?>
+    </p>
+
+    <!-- Título principal -->
+    <h1 class="font-display text-3xl sm:text-4xl md:text-[2.65rem] font-semibold leading-tight tracking-tight text-[#f6f2e9]">
+      <?= config.titulo ?>
+    </h1>
+
+    <!-- Subtítulo discreto -->
+    <p class="mt-2.5 text-xs sm:text-sm tracking-wide text-[#f6f2e9]/70">
+      <?= config.subtitulo ?>
+    </p>
+
+    <!-- Linha dourada divisória -->
+    <div class="gold-divider my-5 sm:my-7"></div>
+
+    <!-- Etiqueta indicando se está em contagem regressiva ou em acréscimos (dia 25/12) -->
+    <div id="mode-badge" class="mode-badge" aria-live="polite">
+      <span class="mode-dot" aria-hidden="true"></span>
+      <span id="mode-badge-text"><?= config.textoContagemRegressiva ?></span>
+    </div>
+
+    <!-- Grade responsiva do contador -->
+    <section
+      class="grid grid-cols-2 min-[380px]:grid-cols-4 gap-3 sm:gap-4"
+      aria-label="Contador da Confraternização na Mansão"
+      aria-live="polite"
+    >
+      <div class="time-box rounded-2xl px-2 py-3.5 sm:py-5">
+        <span id="dias" class="time-value text-3xl sm:text-4xl md:text-5xl font-bold leading-none">00</span>
+        <span class="mt-2 block text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#f6f2e9]/60">
+          Dias
+        </span>
+      </div>
+
+      <div class="time-box rounded-2xl px-2 py-3.5 sm:py-5">
+        <span id="horas" class="time-value text-3xl sm:text-4xl md:text-5xl font-bold leading-none">00</span>
+        <span class="mt-2 block text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#f6f2e9]/60">
+          Horas
+        </span>
+      </div>
+
+      <div class="time-box rounded-2xl px-2 py-3.5 sm:py-5">
+        <span id="minutos" class="time-value text-3xl sm:text-4xl md:text-5xl font-bold leading-none">00</span>
+        <span class="mt-2 block text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#f6f2e9]/60">
+          Minutos
+        </span>
+      </div>
+
+      <div class="time-box rounded-2xl px-2 py-3.5 sm:py-5">
+        <span id="segundos" class="time-value text-3xl sm:text-4xl md:text-5xl font-bold leading-none">00</span>
+        <span class="mt-2 block text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#f6f2e9]/60">
+          Segundos
+        </span>
+      </div>
+    </section>
+
+    <!-- Mensagem exibida a partir da meia-noite de 25/12 -->
+    <p
+      id="mensagem-final"
+      class="hidden mt-6 font-display text-lg sm:text-xl leading-relaxed text-[#f2dc9b] celebration-msg"
+    >
+      <?= config.mensagemFinal ?>
+    </p>
+
+    <!-- Relógio atual do aparelho -->
+    <p
+      id="relogio-atual"
+      class="mt-5 text-[11px] sm:text-xs tracking-wide text-[#f6f2e9]/50"
+    >
+      Seu horário atual: --/--/---- às --:--:--
+    </p>
+
+    <!-- Divisória + Botão do Álbum Na Mansão -->
+    <div class="gold-divider my-5"></div>
+
+    <button
+      type="button"
+      id="btn-abrir-musica"
+      class="ms-album-btn"
+      aria-label="Ouvir a música <?= config.musica.faixa ?> do <?= config.musica.album ?> e acompanhar a letra"
+    >
+      <div class="ms-thumb-stage" aria-hidden="true">
+        <div class="ms-disc-peek" id="card-disc"></div>
+        <img
+          src="https://lh3.googleusercontent.com/d/<?= config.drive.capaId ?>=w400"
+          data-fallback="https://drive.google.com/thumbnail?id=<?= config.drive.capaId ?>&sz=w400"
+          referrerpolicy="no-referrer"
+          alt="Capa do <?= config.musica.album ?>"
+          class="ms-cover-thumb"
+        />
+      </div>
+
+      <div class="ms-album-info">
+        <span class="ms-album-eyebrow"><?= config.musica.album ?></span>
+        <span class="ms-album-title">Faixa: <?= config.musica.faixa ?></span>
+        <span class="ms-album-sub">
+          <span class="ms-eq" id="card-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span id="card-album-hint">Toque para ouvir e ver a letra</span>
+        </span>
+      </div>
+
+      <div class="ms-play-pill is-idle" id="card-play-pill" aria-hidden="true">
+        <svg id="card-play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86Z" />
+        </svg>
+      </div>
+    </button>
+  </main>
+
+  <!-- === MODAL: MÚSICA E LETRA NA TELA === -->
+  <div
+    class="ms-modal"
+    id="ms-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ms-modal-title"
+    aria-hidden="true"
+  >
+    <div class="ms-modal-panel">
+      <div class="ms-modal-header">
+        <div class="ms-modal-art-wrap" aria-hidden="true">
+          <div class="ms-modal-disc" id="modal-disc"></div>
+          <img
+            src="https://lh3.googleusercontent.com/d/<?= config.drive.capaId ?>=w900"
+            data-fallback="https://drive.google.com/thumbnail?id=<?= config.drive.capaId ?>&sz=w800"
+            referrerpolicy="no-referrer"
+            alt="Capa do <?= config.musica.album ?>"
+            class="ms-modal-cover"
+          />
+        </div>
+
+        <div class="ms-modal-meta">
+          <div class="ms-modal-album"><?= config.musica.album ?></div>
+          <h2 id="ms-modal-title" class="ms-modal-track"><?= config.musica.faixa ?></h2>
+        </div>
+
+        <div class="ms-icon-actions">
+          <button
+            type="button"
+            class="ms-circle-icon-btn"
+            id="btn-minimizar-musica"
+            title="Minimizar mantendo a música tocando"
+            aria-label="Minimizar player"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M6 12h12" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="ms-circle-icon-btn"
+            id="btn-fechar-musica"
+            title="Fechar e parar a música"
+            aria-label="Fechar player e parar música"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fallback embutido do Drive -->
+      <div class="ms-iframe-fallback" id="ms-iframe-fallback">
+        <iframe
+          id="ms-drive-iframe"
+          title="Player alternativo da faixa <?= config.musica.faixa ?>"
+          allow="autoplay"
+        ></iframe>
+      </div>
+
+      <!-- Área com a letra passando automaticamente + capa no término -->
+      <div class="ms-lyrics-stage">
+        <div class="ms-lyrics-wrap" id="ms-lyrics-wrap" aria-label="Letra da música"></div>
+        <button type="button" class="ms-follow-btn" id="btn-seguir-letra">
+          ↺ Acompanhar letra
+        </button>
+      </div>
+
+      <!-- Controles do player -->
+      <div class="ms-controls">
+        <div class="ms-status-row">
+          <span class="ms-status-text">
+            <span class="ms-spinner" id="ms-spinner" aria-hidden="true"></span>
+            <span id="ms-status-msg">Toque no botão para iniciar</span>
+          </span>
+          <button type="button" class="ms-sync-toggle is-on" id="btn-auto-scroll">
+            Rolagem: ON
+          </button>
+        </div>
+
+        <div class="ms-progress-wrap" id="ms-progress-wrap">
+          <span class="ms-time" id="ms-time-cur">00:00</span>
+          <input
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+            step="1"
+            class="ms-range"
+            id="ms-seek"
+            aria-label="Progresso da música"
+          />
+          <span class="ms-time end" id="ms-time-dur">--:--</span>
+        </div>
+
+        <div class="ms-btn-row">
+          <button type="button" class="ms-ctrl-btn" id="btn-back-10" title="Voltar 10 segundos" aria-label="Voltar 10 segundos">
+            -10s
+          </button>
+
+          <button type="button" class="ms-ctrl-btn" id="btn-restart" title="Reiniciar música" aria-label="Reiniciar música">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+
+          <button type="button" class="ms-main-play-btn" id="btn-play-pause" aria-label="Tocar ou pausar música">
+            <svg id="modal-play-svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86Z" />
+            </svg>
+          </button>
+
+          <button type="button" class="ms-ctrl-btn" id="btn-fwd-10" title="Avançar 10 segundos" aria-label="Avançar 10 segundos">
+            +10s
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === LIGHTBOX: CAPA EM ALTA DEFINIÇÃO + ZOOM + DETALHES BORDADOS === -->
+  <div
+    class="ms-lightbox"
+    id="ms-cover-lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ms-lightbox-title"
+    aria-hidden="true"
+  >
+    <div class="ms-lightbox-top">
+      <div class="ms-lightbox-meta">
+        <div id="ms-lightbox-title" class="ms-lightbox-title"><?= config.musica.album ?></div>
+        <div class="ms-lightbox-sub">
+          <span>Stéfanie &amp; Eliezer</span>
+          <span class="ms-lightbox-playing" id="ms-lightbox-playing">
+            <span class="ms-eq is-playing" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span>Tocando</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="ms-lightbox-top-actions">
+        <button
+          type="button"
+          class="ms-lb-details-btn"
+          id="btn-lb-details"
+          aria-expanded="false"
+          aria-controls="ms-lb-details-panel"
+        >
+          Detalhes
+        </button>
+        <button
+          type="button"
+          class="ms-circle-icon-btn"
+          id="btn-lb-close"
+          title="Fechar imagem"
+          aria-label="Fechar imagem ampliada"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="ms-lightbox-viewport" id="ms-lb-viewport">
+      <div class="ms-lightbox-loader" id="ms-lb-loader" aria-hidden="true">
+        <span class="ms-lb-spinner"></span>
+      </div>
+      <img
+        id="ms-lb-img"
+        alt="Capa bordada do Álbum Na Mansão em alta definição"
+        draggable="false"
+      />
+    </div>
+
+    <!-- Painel opcional com os detalhes bordados e as 15 palavras das raízes -->
+    <aside class="ms-lb-details-panel" id="ms-lb-details-panel" aria-label="Detalhes bordados da capa">
+      <div class="ms-lb-details-title">Pequenos detalhes desta capa</div>
+      <ul class="ms-lb-details-list">
+        <li><strong>Em cima:</strong> título bordado em tecido cru, <em>clave de Sol</em> à esquerda e <em>clave estilizada com a letra E</em> à direita.</li>
+        <li><strong>Coração central:</strong> metade esquerda com cordas de violão sobre trama azulada; metade direita com fios entrelaçados em vermelho, dourado e verde.</li>
+        <li><strong>Lateral direita:</strong> bolso costurado com o CD prateado deslizando para fora.</li>
+        <li><strong>Base trançada:</strong> ramos com folhas e a letra <strong>E</strong> unindo <strong>STÉFANIE</strong> e <strong>ELIEZER</strong>.</li>
+      </ul>
+      <div class="ms-lb-roots-label">As 15 palavras nas raízes (da esquerda para a direita)</div>
+      <div class="ms-lb-roots-grid">
+        <span>1. Sinceridade</span>
+        <span>2. Entrega</span>
+        <span>3. Sintonia</span>
+        <span>4. Encontro</span>
+        <span>5. Sorriso</span>
+        <span>6. Entusiasmo</span>
+        <span>7. Segurança</span>
+        <span>8. Estabilidade</span>
+        <span>9. Sedução</span>
+        <span>10. Encanto</span>
+        <span>11. Solidariedade</span>
+        <span>12. Empatia</span>
+        <span>13. Sensibilidade</span>
+        <span>14. Escuta</span>
+        <span class="is-span-full">15. Sempre e Eternidade</span>
+      </div>
+    </aside>
+
+    <div class="ms-lightbox-bottom">
+      <div class="ms-lb-zoom-bar">
+        <button type="button" class="ms-lb-zoom-btn" id="btn-lb-zoom-out" aria-label="Diminuir zoom">−</button>
+        <button type="button" class="ms-lb-zoom-reset" id="btn-lb-zoom-reset" title="Voltar ao tamanho normal">100%</button>
+        <button type="button" class="ms-lb-zoom-btn" id="btn-lb-zoom-in" aria-label="Aumentar zoom">+</button>
+      </div>
+      <p class="ms-lb-hint">Pinça, toque duplo ou arraste para ler cada detalhe</p>
+    </div>
+  </div>
+
+  <!-- Mini-player flutuante -->
+  <div class="ms-mini-player" id="ms-mini-player" role="region" aria-label="Mini player de música">
+    <button type="button" class="ms-mini-open" id="btn-mini-reabrir" aria-label="Abrir letra da música">
+      <img
+        src="https://lh3.googleusercontent.com/d/<?= config.drive.capaId ?>=w400"
+        data-fallback="https://drive.google.com/thumbnail?id=<?= config.drive.capaId ?>&sz=w400"
+        referrerpolicy="no-referrer"
+        alt="Capa do <?= config.musica.album ?>"
+        class="ms-mini-cover"
+      />
+      <div style="min-width:0;flex:1;">
+        <div class="ms-mini-title"><?= config.musica.faixa ?></div>
+        <div class="ms-mini-sub">
+          <span class="ms-eq" id="mini-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span id="mini-status">Toque para ver a letra</span>
+        </div>
+      </div>
+    </button>
+
+    <button type="button" class="ms-circle-icon-btn" id="btn-mini-play" aria-label="Tocar ou pausar">
+      <svg id="mini-play-svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86Z" />
+      </svg>
+    </button>
+    <button type="button" class="ms-circle-icon-btn" id="btn-mini-fechar" aria-label="Parar e fechar mini player">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Letreiro contínuo do cardápio -->
+  <aside class="cm-ticker-bar" aria-label="Quem leva o quê na Confraternização na Mansão">
+    <div class="cm-ticker-top">
+      <span class="cm-ticker-label"><?= config.cardapioTitulo ?></span>
+      <button type="button" class="cm-ticker-btn" id="cm-toggle-btn">Pausar</button>
+    </div>
+    <div class="cm-marquee-wrap" id="cm-marquee-wrap">
+      <div class="cm-marquee-track" id="cm-marquee-track"></div>
+    </div>
+  </aside>
+
+  <audio id="ms-audio" preload="auto"></audio>
+
+  <!-- Injeção das configurações do config.gs e inclusão do js.html -->
+  <script>
+    window.MANSAO_CONFIG = <?!= configJson ?>;
+  </script>
+  <?!= include('js'); ?>
+</body>
+</html>
