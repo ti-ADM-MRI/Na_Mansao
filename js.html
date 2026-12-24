@@ -1,0 +1,1639 @@
+<script>
+  (function () {
+    const CFG = window.MANSAO_CONFIG || {};
+
+    // =========================================================================
+    // 1. CANVAS: LUZES DOURADAS DE AMBIENTE + BRILHOS NA VIRADA (25/12 00:00)
+    // =========================================================================
+    const canvas = document.getElementById("ambient-canvas");
+    const ctx = canvas.getContext("2d");
+    let width = 0;
+    let height = 0;
+    let luzes = [];
+    let confetes = [];
+
+    function redimensionarCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function criarLuzesAmbiente() {
+      const quantidade = width < 640 ? 22 : 34;
+      luzes = Array.from({ length: quantidade }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 1.2 + Math.random() * 2.8,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -0.12 - Math.random() * 0.22,
+        alpha: 0.15 + Math.random() * 0.45,
+        fase: Math.random() * Math.PI * 2,
+        velFase: 0.01 + Math.random() * 0.02
+      }));
+    }
+
+    function dispararBrilhosDourados() {
+      if (width === 0 || height === 0) redimensionarCanvas();
+      const cores = ["#f2dc9b", "#d8b467", "#fff5db", "#c9a252"];
+      const total = width < 640 ? 70 : 110;
+      for (let i = 0; i < total; i++) {
+        confetes.push({
+          x: width * (0.1 + Math.random() * 0.8),
+          y: -20 - Math.random() * height * 0.4,
+          w: 4 + Math.random() * 6,
+          h: 2 + Math.random() * 5,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: 1.2 + Math.random() * 2.4,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.12,
+          cor: cores[Math.floor(Math.random() * cores.length)],
+          opacidade: 0.85 + Math.random() * 0.15
+        });
+      }
+    }
+
+    function animarCanvas() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < luzes.length; i++) {
+        const p = luzes[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.fase += p.velFase;
+
+        if (p.y < -10) {
+          p.y = height + 10;
+          p.x = Math.random() * width;
+        }
+        if (p.x < -10) p.x = width + 10;
+        if (p.x > width + 10) p.x = -10;
+
+        const pulso = 0.55 + Math.sin(p.fase) * 0.45;
+        const op = p.alpha * pulso;
+
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.2);
+        grad.addColorStop(0, `rgba(242, 220, 155, ${op})`);
+        grad.addColorStop(1, "rgba(216, 180, 103, 0)");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = confetes.length - 1; i >= 0; i--) {
+        const c = confetes[i];
+        c.x += c.vx + Math.sin(c.rot) * 0.3;
+        c.y += c.vy;
+        c.rot += c.vRot;
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.globalAlpha = c.opacidade;
+        ctx.fillStyle = c.cor;
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.restore();
+
+        if (c.y > height + 30) {
+          c.y = -20;
+          c.x = Math.random() * width;
+        }
+      }
+
+      requestAnimationFrame(animarCanvas);
+    }
+
+    redimensionarCanvas();
+    criarLuzesAmbiente();
+    animarCanvas();
+
+    window.addEventListener("resize", () => {
+      redimensionarCanvas();
+      criarLuzesAmbiente();
+    });
+
+    // =========================================================================
+    // 2. CONTADOR REGRESSIVO E ACRÉSCIMO (A PARTIR DE 25/12/2026 00:00:00)
+    // =========================================================================
+    const TARGET_TIME = new Date(CFG.dataAlvoIso).getTime();
+
+    const elDias = document.getElementById("dias");
+    const elHoras = document.getElementById("horas");
+    const elMinutos = document.getElementById("minutos");
+    const elSegundos = document.getElementById("segundos");
+    const elMensagemFinal = document.getElementById("mensagem-final");
+    const elRelogioAtual = document.getElementById("relogio-atual");
+    const elModeBadge = document.getElementById("mode-badge");
+    const elModeBadgeText = document.getElementById("mode-badge-text");
+    const timeBoxes = document.querySelectorAll(".time-box");
+
+    let celebracaoAtivada = false;
+    const ultimosValores = { d: "", h: "", m: "", s: "" };
+
+    const pad = (valor) => String(valor).padStart(2, "0");
+
+    function formatarHorarioLocal(data) {
+      const dia = pad(data.getDate());
+      const mes = pad(data.getMonth() + 1);
+      const ano = data.getFullYear();
+      const hora = pad(data.getHours());
+      const min = pad(data.getMinutes());
+      const seg = pad(data.getSeconds());
+      return `Seu horário atual: ${dia}/${mes}/${ano} às ${hora}:${min}:${seg}`;
+    }
+
+    function atualizarCampo(elemento, chave, novoValor) {
+      if (ultimosValores[chave] !== novoValor) {
+        elemento.textContent = novoValor;
+        elemento.classList.remove("tick-pulse");
+        void elemento.offsetWidth;
+        elemento.classList.add("tick-pulse");
+        ultimosValores[chave] = novoValor;
+      }
+    }
+
+    function atualizarContador() {
+      const agora = new Date();
+      const diff = TARGET_TIME - agora.getTime();
+
+      elRelogioAtual.textContent = formatarHorarioLocal(agora);
+
+      const emAcrescimo = diff <= 0;
+      const ms = emAcrescimo ? Math.abs(diff) : diff;
+
+      if (emAcrescimo) {
+        if (!celebracaoAtivada) {
+          celebracaoAtivada = true;
+          elMensagemFinal.classList.remove("hidden");
+          elModeBadge.classList.add("is-elapsed");
+          elModeBadgeText.textContent = CFG.textoAcrescimo;
+          timeBoxes.forEach((box) => box.classList.add("is-elapsed"));
+          dispararBrilhosDourados();
+        }
+      } else {
+        elModeBadge.classList.remove("is-elapsed");
+        elModeBadgeText.textContent = CFG.textoContagemRegressiva;
+      }
+
+      const dias = Math.floor(ms / 86400000);
+      const horas = Math.floor((ms / 3600000) % 24);
+      const minutos = Math.floor((ms / 60000) % 60);
+      const segundos = Math.floor((ms / 1000) % 60);
+
+      atualizarCampo(elDias, "d", pad(dias));
+      atualizarCampo(elHoras, "h", pad(horas));
+      atualizarCampo(elMinutos, "m", pad(minutos));
+      atualizarCampo(elSegundos, "s", pad(segundos));
+    }
+
+    atualizarContador();
+    setInterval(atualizarContador, 1000);
+
+    // =========================================================================
+    // 3. HELPER DE FALLBACK PARA IMAGENS DO GOOGLE DRIVE
+    // =========================================================================
+    function aplicarFallbackImagem(imgEl, urls) {
+      if (!imgEl || !urls || !urls.length) return;
+      let idx = 0;
+      imgEl.referrerPolicy = "no-referrer";
+      imgEl.onerror = function () {
+        idx++;
+        if (idx < urls.length) {
+          imgEl.src = urls[idx];
+        } else {
+          imgEl.onerror = null;
+        }
+      };
+      imgEl.src = urls[0];
+    }
+
+    document.querySelectorAll("img[data-fallback]").forEach(function (img) {
+      img.addEventListener("error", function () {
+        const fb = img.getAttribute("data-fallback");
+        if (fb && img.src !== fb) {
+          img.src = fb;
+        }
+      });
+    });
+
+    // =========================================================================
+    // 4. PLAYER DE MÚSICA E LETRA SINCRONIZADA (+ ?sync=1 + CAPA FINAL)
+    // =========================================================================
+    const cfgMusica = CFG.musica || {};
+    const cfgDrive = CFG.drive || {};
+    const MODO_SYNC = Boolean(CFG.modoSync);
+    const DRIVE_CAPA_ID = cfgDrive.capaId || "";
+    const DRIVE_AUDIO_ID = cfgDrive.audioId || "";
+    const DIRECT_AUDIO_URL = "https://drive.google.com/uc?export=download&id=" + DRIVE_AUDIO_ID;
+    const IFRAME_PREVIEW_URL = "https://drive.google.com/file/d/" + DRIVE_AUDIO_ID + "/preview";
+    const FALLBACK_DURATION_SEC = cfgMusica.duracaoFallbackSeg || 215;
+    const lyricsItems = cfgMusica.letra || [];
+
+    const rawIntro = cfgMusica.introSegundos;
+    const introSegundos =
+      rawIntro != null && Number.isFinite(Number(rawIntro)) && Number(rawIntro) >= 0
+        ? Number(rawIntro)
+        : 3;
+
+    const rawOutro = cfgMusica.outroSegundos;
+    const outroSegundos =
+      rawOutro != null && Number.isFinite(Number(rawOutro)) && Number(rawOutro) >= 0
+        ? Number(rawOutro)
+        : 6;
+
+    function getDuracaoUtil(duracaoTotal) {
+      return Math.max(1, duracaoTotal - introSegundos - outroSegundos);
+    }
+
+    const audio = document.getElementById("ms-audio");
+    const btnAbrir = document.getElementById("btn-abrir-musica");
+    const modal = document.getElementById("ms-modal");
+    const modalPanel = modal.querySelector(".ms-modal-panel");
+    const btnMinimizar = document.getElementById("btn-minimizar-musica");
+    const btnFechar = document.getElementById("btn-fechar-musica");
+    const lyricsWrap = document.getElementById("ms-lyrics-wrap");
+    const btnSeguir = document.getElementById("btn-seguir-letra");
+    const btnAutoScroll = document.getElementById("btn-auto-scroll");
+    const statusMsg = document.getElementById("ms-status-msg");
+    const spinner = document.getElementById("ms-spinner");
+    const seek = document.getElementById("ms-seek");
+    const timeCur = document.getElementById("ms-time-cur");
+    const timeDur = document.getElementById("ms-time-dur");
+    const btnPlayPause = document.getElementById("btn-play-pause");
+    const modalPlaySvg = document.getElementById("modal-play-svg");
+    const btnBack10 = document.getElementById("btn-back-10");
+    const btnFwd10 = document.getElementById("btn-fwd-10");
+    const btnRestart = document.getElementById("btn-restart");
+    const cardDisc = document.getElementById("card-disc");
+    const modalDisc = document.getElementById("modal-disc");
+    const cardEq = document.getElementById("card-eq");
+    const cardHint = document.getElementById("card-album-hint");
+    const cardPlayPill = document.getElementById("card-play-pill");
+    const cardPlayIcon = document.getElementById("card-play-icon");
+    const iframeBox = document.getElementById("ms-iframe-fallback");
+    const driveIframe = document.getElementById("ms-drive-iframe");
+    const controlsEl = modalPanel.querySelector(".ms-controls");
+
+    const miniPlayer = document.getElementById("ms-mini-player");
+    const btnMiniReabrir = document.getElementById("btn-mini-reabrir");
+    const btnMiniPlay = document.getElementById("btn-mini-play");
+    const miniPlaySvg = document.getElementById("mini-play-svg");
+    const btnMiniFechar = document.getElementById("btn-mini-fechar");
+    const miniEq = document.getElementById("mini-eq");
+    const miniStatus = document.getElementById("mini-status");
+
+    // Lightbox da capa em alta definição
+    const lbModal = document.getElementById("ms-cover-lightbox");
+    const lbViewport = document.getElementById("ms-lb-viewport");
+    const lbImg = document.getElementById("ms-lb-img");
+    const lbLoader = document.getElementById("ms-lb-loader");
+    const lbPlayingTag = document.getElementById("ms-lightbox-playing");
+    const btnLbClose = document.getElementById("btn-lb-close");
+    const btnLbDetails = document.getElementById("btn-lb-details");
+    const lbDetailsPanel = document.getElementById("ms-lb-details-panel");
+    const btnLbZoomOut = document.getElementById("btn-lb-zoom-out");
+    const btnLbZoomIn = document.getElementById("btn-lb-zoom-in");
+    const btnLbZoomReset = document.getElementById("btn-lb-zoom-reset");
+
+    const PLAY_PATH = '<path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86Z" />';
+    const PAUSE_PATH = '<rect x="6" y="4" width="4.5" height="16" rx="1.2" /><rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />';
+
+    let audioReady = false;
+    let isLoading = false;
+    let usingIframeFallback = false;
+    let audioObjectUrl = null;
+    let autoScrollEnabled = true;
+    let userScrolling = false;
+    let programmaticScroll = false;
+    let activeLineIndex = -1;
+    let isDraggingSeek = false;
+    let simPlaying = false;
+    let simElapsed = 0;
+    let simTimer = null;
+    let syncTickTimer = null;
+
+    let modoMarcacaoAtivo = MODO_SYNC;
+    let markIdx = 0;
+    let syncRefs = null;
+
+    const lineNodes = [];
+    let totalWeight = 0;
+
+    const pesos = lyricsItems.map(function (item, idx) {
+      let peso = 6;
+      if (item.type === "line") {
+        peso = Math.max(16, item.text.length) + (idx === lyricsItems.length - 1 ? 18 : 0);
+      } else if (item.type === "section") {
+        peso = 10;
+      }
+      totalWeight += peso;
+      return peso;
+    });
+
+    function lerTempoExplicito(valor) {
+      if (valor == null || valor === "") return null;
+      const num = Number(valor);
+      return Number.isFinite(num) && num >= 0 ? num : null;
+    }
+
+    function obterTemposResolvidos(duracaoTotal) {
+      const n = lineNodes.length;
+      if (!n) return [];
+
+      const temAlgumTempo = lineNodes.some(function (node) {
+        return node.time !== null;
+      });
+
+      if (!temAlgumTempo) {
+        const util = getDuracaoUtil(duracaoTotal);
+        return lineNodes.map(function (node) {
+          return introSegundos + node.start * util;
+        });
+      }
+
+      const tempos = lineNodes.map(function (node) {
+        return node.time;
+      });
+
+      const conhecidos = [];
+      for (let i = 0; i < n; i++) {
+        if (tempos[i] !== null) conhecidos.push(i);
+      }
+
+      const primeiro = conhecidos[0];
+      if (primeiro > 0) {
+        const inicio = Math.min(introSegundos, tempos[primeiro]);
+        const passo = (tempos[primeiro] - inicio) / primeiro;
+        for (let i = 0; i < primeiro; i++) {
+          tempos[i] = inicio + passo * i;
+        }
+      }
+
+      for (let k = 0; k < conhecidos.length - 1; k++) {
+        const a = conhecidos[k];
+        const b = conhecidos[k + 1];
+        if (b - a > 1) {
+          const passo = (tempos[b] - tempos[a]) / (b - a);
+          for (let i = a + 1; i < b; i++) {
+            tempos[i] = tempos[a] + passo * (i - a);
+          }
+        }
+      }
+
+      const ultimo = conhecidos[conhecidos.length - 1];
+      if (ultimo < n - 1) {
+        const fimEstimado = Math.max(tempos[ultimo] + (n - 1 - ultimo) * 1.5, duracaoTotal - outroSegundos);
+        const passo = (fimEstimado - tempos[ultimo]) / (n - ultimo);
+        for (let i = ultimo + 1; i < n; i++) {
+          tempos[i] = tempos[ultimo] + passo * (i - ultimo);
+        }
+      }
+
+      return tempos;
+    }
+
+    function obterTempoAtual() {
+      if (usingIframeFallback) return simElapsed;
+      return audio.currentTime || 0;
+    }
+
+    function obterDuracaoAtual() {
+      if (usingIframeFallback) return FALLBACK_DURATION_SEC;
+      return audio.duration && isFinite(audio.duration) ? audio.duration : FALLBACK_DURATION_SEC;
+    }
+
+    let cursorWeight = 0;
+    lyricsItems.forEach(function (item, idx) {
+      const peso = pesos[idx];
+      if (item.type === "section") {
+        const el = document.createElement("div");
+        el.className = "ms-lyric-section";
+        el.textContent = item.text;
+        lyricsWrap.appendChild(el);
+      } else if (item.type === "gap") {
+        const el = document.createElement("div");
+        el.className = "ms-lyric-gap";
+        lyricsWrap.appendChild(el);
+      } else if (item.type === "line") {
+        const start = cursorWeight / totalWeight;
+        const end = (cursorWeight + peso) / totalWeight;
+        const el = document.createElement("p");
+        el.className = "ms-lyric-line" + (item.blessing ? " is-blessing" : "");
+        el.textContent = item.text;
+
+        const lineIdx = lineNodes.length;
+        el.addEventListener("click", function () {
+          if (MODO_SYNC && modoMarcacaoAtivo) {
+            markIdx = lineIdx;
+            atualizarPainelSync(true);
+            return;
+          }
+
+          const dur = obterDuracaoAtual();
+          const tempos = obterTemposResolvidos(dur);
+          const tempoAlvo = tempos[lineIdx];
+
+          if (!usingIframeFallback && audioReady && audio.duration && isFinite(audio.duration)) {
+            audio.currentTime = Math.max(0, Math.min(audio.duration - 0.5, tempoAlvo));
+            if (audio.paused) tentarTocarAudio();
+          } else if (usingIframeFallback) {
+            simElapsed = tempoAlvo;
+            seek.value = Math.round((simElapsed / FALLBACK_DURATION_SEC) * 1000);
+            timeCur.textContent = formatarTempo(simElapsed);
+            atualizarProgressoLetra(simElapsed, FALLBACK_DURATION_SEC, true);
+          }
+          userScrolling = false;
+          btnSeguir.classList.remove("is-visible");
+          destacarLinha(lineIdx, true);
+        });
+
+        lyricsWrap.appendChild(el);
+        lineNodes.push({
+          el: el,
+          text: item.text,
+          start: start,
+          end: end,
+          time: lerTempoExplicito(item.t)
+        });
+      }
+      cursorWeight += peso;
+    });
+
+    // -------------------------------------------------------------------------
+    // CAPA EM DESTAQUE LOGO ABAIXO DA ÚLTIMA LINHA CANTADA
+    // -------------------------------------------------------------------------
+    if (DRIVE_CAPA_ID && lineNodes.length) {
+      const fig = document.createElement("figure");
+      fig.className = "ms-ending-cover-block";
+      fig.id = "ms-ending-cover-block";
+
+      const div = document.createElement("div");
+      div.className = "ms-ending-divider";
+      div.setAttribute("aria-hidden", "true");
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ms-ending-cover-btn";
+      btn.id = "btn-abrir-capa-detalhes";
+      btn.setAttribute("aria-label", "Ampliar capa do Álbum Na Mansão para ler e ver todos os detalhes bordados");
+
+      const img = document.createElement("img");
+      img.className = "ms-ending-cover-img";
+      img.alt = "Capa bordada do Álbum Na Mansão — Stéfanie e Eliezer";
+      img.loading = "eager";
+      aplicarFallbackImagem(img, [
+        "https://lh3.googleusercontent.com/d/" + DRIVE_CAPA_ID + "=w1000",
+        "https://drive.google.com/thumbnail?id=" + DRIVE_CAPA_ID + "&sz=w1000"
+      ]);
+
+      const pill = document.createElement("span");
+      pill.className = "ms-ending-cover-pill";
+      pill.innerHTML =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<circle cx="11" cy="11" r="7" />' +
+          '<path d="m20 20-3.5-3.5" />' +
+          '<path d="M11 8v6M8 11h6" />' +
+        '</svg>' +
+        '<span>Toque para ampliar e ver detalhes</span>';
+
+      btn.appendChild(img);
+      btn.appendChild(pill);
+      btn.addEventListener("click", abrirLightboxCapa);
+
+      const caption = document.createElement("figcaption");
+      caption.className = "ms-ending-cover-caption";
+      caption.innerHTML = "<strong>Álbum: Na Mansão</strong> &bull; Stéfanie &amp; Eliezer";
+
+      fig.appendChild(div);
+      fig.appendChild(btn);
+      fig.appendChild(caption);
+      lyricsWrap.appendChild(fig);
+    }
+
+    // -------------------------------------------------------------------------
+    // LIGHTBOX DA CAPA (ALTA DEFINIÇÃO + ZOOM/PINÇA/ARRASTE + DETALHES)
+    // -------------------------------------------------------------------------
+    let lbHighResStarted = false;
+    let lbScale = 1;
+    let lbTx = 0;
+    let lbTy = 0;
+    let lbIsDragging = false;
+    let lbDragStartX = 0;
+    let lbDragStartY = 0;
+    let lbDragStartTx = 0;
+    let lbDragStartTy = 0;
+    let lbPinching = false;
+    let lbPinchStartDist = 0;
+    let lbPinchStartScale = 1;
+    let lbPinchMidX = 0;
+    let lbPinchMidY = 0;
+    let lbPinchStartTx = 0;
+    let lbPinchStartTy = 0;
+    let lbLastTapTime = 0;
+    let lbLastTapX = 0;
+    let lbLastTapY = 0;
+
+    function clampLb(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function limitarPosicaoLb() {
+      if (lbScale <= 1.01) {
+        lbScale = 1;
+        lbTx = 0;
+        lbTy = 0;
+        return;
+      }
+      const vw = lbViewport.clientWidth || 1;
+      const vh = lbViewport.clientHeight || 1;
+      const bw = lbImg.offsetWidth || vw;
+      const bh = lbImg.offsetHeight || vh;
+      const maxX = Math.max(0, (bw * lbScale - vw) / 2);
+      const maxY = Math.max(0, (bh * lbScale - vh) / 2);
+      lbTx = clampLb(lbTx, -maxX, maxX);
+      lbTy = clampLb(lbTy, -maxY, maxY);
+    }
+
+    function aplicarTransformLb(semTransicao) {
+      limitarPosicaoLb();
+      lbImg.classList.toggle("no-transition", !!semTransicao);
+      lbImg.style.transform = "translate3d(" + lbTx + "px, " + lbTy + "px, 0) scale(" + lbScale + ")";
+      const zoomed = lbScale > 1.01;
+      lbViewport.classList.toggle("is-zoomed", zoomed);
+      btnLbZoomReset.textContent = Math.round(lbScale * 100) + "%";
+    }
+
+    function aplicarZoomAncorado(novaEscala, clientX, clientY, semTransicao) {
+      const clamped = clampLb(novaEscala, 1, 5);
+      const rect = lbViewport.getBoundingClientRect();
+      const cx = clientX - (rect.left + rect.width / 2);
+      const cy = clientY - (rect.top + rect.height / 2);
+      const ratio = clamped / lbScale;
+      lbScale = clamped;
+      if (clamped <= 1.01) {
+        lbTx = 0;
+        lbTy = 0;
+      } else {
+        lbTx = cx - (cx - lbTx) * ratio;
+        lbTy = cy - (cy - lbTy) * ratio;
+      }
+      aplicarTransformLb(semTransicao);
+    }
+
+    function resetarZoomLb() {
+      lbScale = 1;
+      lbTx = 0;
+      lbTy = 0;
+      aplicarTransformLb(true);
+    }
+
+    function atualizarIndicadorAudioLb() {
+      const tocando = (audio && !audio.paused) || simPlaying;
+      lbPlayingTag.classList.toggle("is-visible", tocando);
+    }
+
+    function garantirImagemAltaLb() {
+      if (lbHighResStarted || !DRIVE_CAPA_ID) return;
+      lbHighResStarted = true;
+      lbLoader.classList.remove("is-hidden");
+      lbImg.classList.remove("is-loaded");
+
+      lbImg.addEventListener("load", function () {
+        lbLoader.classList.add("is-hidden");
+        lbImg.classList.add("is-loaded");
+        aplicarTransformLb(true);
+      });
+
+      aplicarFallbackImagem(lbImg, [
+        "https://lh3.googleusercontent.com/d/" + DRIVE_CAPA_ID + "=w2400",
+        "https://drive.google.com/thumbnail?id=" + DRIVE_CAPA_ID + "&sz=w2000",
+        "https://lh3.googleusercontent.com/d/" + DRIVE_CAPA_ID + "=w1200"
+      ]);
+    }
+
+    function abrirLightboxCapa() {
+      garantirImagemAltaLb();
+      if (lbImg.complete && lbImg.naturalWidth > 0) {
+        lbLoader.classList.add("is-hidden");
+        lbImg.classList.add("is-loaded");
+      }
+      resetarZoomLb();
+      atualizarIndicadorAudioLb();
+      lbModal.classList.add("is-open");
+      lbModal.setAttribute("aria-hidden", "false");
+    }
+
+    function fecharLightboxCapa() {
+      lbModal.classList.remove("is-open");
+      lbModal.setAttribute("aria-hidden", "true");
+      lbIsDragging = false;
+      lbPinching = false;
+      lbViewport.classList.remove("is-dragging");
+      resetarZoomLb();
+    }
+
+    function alternarZoomDuplo(clientX, clientY) {
+      if (lbScale > 1.2) {
+        lbScale = 1;
+        lbTx = 0;
+        lbTy = 0;
+        aplicarTransformLb(false);
+      } else {
+        aplicarZoomAncorado(2.5, clientX, clientY, false);
+      }
+    }
+
+    btnLbClose.addEventListener("click", fecharLightboxCapa);
+
+    btnLbDetails.addEventListener("click", function () {
+      const aberto = lbDetailsPanel.classList.toggle("is-open");
+      btnLbDetails.classList.toggle("is-active", aberto);
+      btnLbDetails.setAttribute("aria-expanded", aberto ? "true" : "false");
+      btnLbDetails.textContent = aberto ? "Ocultar detalhes" : "Detalhes";
+      setTimeout(function () {
+        aplicarTransformLb(true);
+      }, 40);
+    });
+
+    btnLbZoomIn.addEventListener("click", function () {
+      const rect = lbViewport.getBoundingClientRect();
+      aplicarZoomAncorado(lbScale + 0.75, rect.left + rect.width / 2, rect.top + rect.height / 2, false);
+    });
+
+    btnLbZoomOut.addEventListener("click", function () {
+      const rect = lbViewport.getBoundingClientRect();
+      aplicarZoomAncorado(lbScale - 0.75, rect.left + rect.width / 2, rect.top + rect.height / 2, false);
+    });
+
+    btnLbZoomReset.addEventListener("click", function () {
+      lbScale = 1;
+      lbTx = 0;
+      lbTy = 0;
+      aplicarTransformLb(false);
+    });
+
+    lbImg.addEventListener("dragstart", function (e) {
+      e.preventDefault();
+    });
+
+    lbViewport.addEventListener("dblclick", function (e) {
+      if (e.target === lbViewport && lbScale <= 1.01) return;
+      alternarZoomDuplo(e.clientX, e.clientY);
+    });
+
+    lbViewport.addEventListener("wheel", function (e) {
+      if (!lbModal.classList.contains("is-open")) return;
+      e.preventDefault();
+      const fator = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+      aplicarZoomAncorado(lbScale * fator, e.clientX, e.clientY, true);
+    }, { passive: false });
+
+    lbViewport.addEventListener("mousedown", function (e) {
+      if (e.button !== 0 || lbScale <= 1.01) return;
+      lbIsDragging = true;
+      lbDragStartX = e.clientX;
+      lbDragStartY = e.clientY;
+      lbDragStartTx = lbTx;
+      lbDragStartTy = lbTy;
+      lbViewport.classList.add("is-dragging");
+    });
+
+    window.addEventListener("mousemove", function (e) {
+      if (!lbIsDragging) return;
+      lbTx = lbDragStartTx + (e.clientX - lbDragStartX);
+      lbTy = lbDragStartTy + (e.clientY - lbDragStartY);
+      aplicarTransformLb(true);
+    });
+
+    window.addEventListener("mouseup", function () {
+      if (!lbIsDragging) return;
+      lbIsDragging = false;
+      lbViewport.classList.remove("is-dragging");
+    });
+
+    lbViewport.addEventListener("click", function (e) {
+      if (e.target === lbViewport && lbScale <= 1.01) {
+        fecharLightboxCapa();
+      }
+    });
+
+    lbViewport.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 2) {
+        lbIsDragging = false;
+        lbPinching = true;
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        lbPinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1;
+        lbPinchStartScale = lbScale;
+        lbPinchMidX = (t1.clientX + t2.clientX) / 2;
+        lbPinchMidY = (t1.clientY + t2.clientY) / 2;
+        lbPinchStartTx = lbTx;
+        lbPinchStartTy = lbTy;
+      } else if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const agora = Date.now();
+        if (agora - lbLastTapTime < 290 && Math.hypot(t.clientX - lbLastTapX, t.clientY - lbLastTapY) < 28) {
+          lbLastTapTime = 0;
+          alternarZoomDuplo(t.clientX, t.clientY);
+          return;
+        }
+        lbLastTapTime = agora;
+        lbLastTapX = t.clientX;
+        lbLastTapY = t.clientY;
+
+        lbPinching = false;
+        lbIsDragging = true;
+        lbDragStartX = t.clientX;
+        lbDragStartY = t.clientY;
+        lbDragStartTx = lbTx;
+        lbDragStartTy = lbTy;
+      }
+    }, { passive: true });
+
+    lbViewport.addEventListener("touchmove", function (e) {
+      if (!lbModal.classList.contains("is-open")) return;
+      e.preventDefault();
+      if (e.touches.length === 2 && lbPinching) {
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const novaEscala = clampLb(lbPinchStartScale * (dist / lbPinchStartDist), 1, 5);
+        const rect = lbViewport.getBoundingClientRect();
+        const startCx = lbPinchMidX - (rect.left + rect.width / 2);
+        const startCy = lbPinchMidY - (rect.top + rect.height / 2);
+        const curCx = (t1.clientX + t2.clientX) / 2 - (rect.left + rect.width / 2);
+        const curCy = (t1.clientY + t2.clientY) / 2 - (rect.top + rect.height / 2);
+        const ratio = novaEscala / lbPinchStartScale;
+        lbScale = novaEscala;
+        if (novaEscala <= 1.01) {
+          lbTx = 0;
+          lbTy = 0;
+        } else {
+          lbTx = curCx - (startCx - lbPinchStartTx) * ratio;
+          lbTy = curCy - (startCy - lbPinchStartTy) * ratio;
+        }
+        aplicarTransformLb(true);
+      } else if (e.touches.length === 1 && lbIsDragging && lbScale > 1.01) {
+        const t = e.touches[0];
+        lbTx = lbDragStartTx + (t.clientX - lbDragStartX);
+        lbTy = lbDragStartTy + (t.clientY - lbDragStartY);
+        aplicarTransformLb(true);
+      }
+    }, { passive: false });
+
+    lbViewport.addEventListener("touchend", function (e) {
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        lbPinching = false;
+        lbIsDragging = true;
+        lbDragStartX = t.clientX;
+        lbDragStartY = t.clientY;
+        lbDragStartTx = lbTx;
+        lbDragStartTy = lbTy;
+      } else if (e.touches.length === 0) {
+        lbPinching = false;
+        lbIsDragging = false;
+      }
+    });
+
+    lbViewport.addEventListener("touchcancel", function () {
+      lbPinching = false;
+      lbIsDragging = false;
+    });
+
+    // -------------------------------------------------------------------------
+    // FUNÇÕES DO PLAYER E DA LETRA
+    // -------------------------------------------------------------------------
+    function formatarTempo(seg) {
+      if (!seg || !isFinite(seg) || seg < 0) return "00:00";
+      const m = Math.floor(seg / 60);
+      const s = Math.floor(seg % 60);
+      return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    }
+
+    function formatarTempoDec(seg) {
+      if (!seg || !isFinite(seg) || seg < 0) return "00:00.0";
+      const m = Math.floor(seg / 60);
+      const s = Math.floor(seg % 60);
+      const d = Math.floor((seg % 1) * 10);
+      return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") + "." + d;
+    }
+
+    function setStatus(texto, carregando) {
+      statusMsg.textContent = texto;
+      spinner.classList.toggle("is-visible", !!carregando);
+    }
+
+    function posicionarMiniPlayer() {
+      const ticker = document.querySelector(".cm-ticker-bar");
+      const offset = ticker ? ticker.offsetHeight + 10 : 112;
+      miniPlayer.style.bottom = offset + "px";
+    }
+
+    function atualizarVisualTocando(tocando) {
+      modalPlaySvg.innerHTML = tocando ? PAUSE_PATH : PLAY_PATH;
+      cardPlayIcon.innerHTML = tocando ? PAUSE_PATH : PLAY_PATH;
+      miniPlaySvg.innerHTML = tocando ? PAUSE_PATH : PLAY_PATH;
+
+      cardDisc.classList.toggle("is-spinning", tocando);
+      modalDisc.classList.toggle("is-spinning", tocando);
+      cardEq.classList.toggle("is-playing", tocando);
+      miniEq.classList.toggle("is-playing", tocando);
+      cardPlayPill.classList.toggle("is-idle", !tocando);
+      atualizarIndicadorAudioLb();
+
+      if (tocando) {
+        btnPlayPause.classList.remove("is-attention");
+        cardHint.textContent = "Tocando agora • Abrir letra";
+        miniStatus.textContent = "Tocando • Ver letra";
+      } else if (audioReady || usingIframeFallback) {
+        cardHint.textContent = "Pausada • Toque para continuar";
+        miniStatus.textContent = "Pausada • Ver letra";
+      } else {
+        cardHint.textContent = "Toque para ouvir e ver a letra";
+        miniStatus.textContent = "Toque para ver a letra";
+      }
+    }
+
+    function rolarParaLinha(targetEl, proporcaoTopo) {
+      if (!targetEl) return;
+      const ratio = typeof proporcaoTopo === "number" ? proporcaoTopo : 0.36;
+      const wrapRect = lyricsWrap.getBoundingClientRect();
+      const elRect = targetEl.getBoundingClientRect();
+      const desiredTop =
+        lyricsWrap.scrollTop + (elRect.top - wrapRect.top) - lyricsWrap.clientHeight * ratio;
+
+      programmaticScroll = true;
+      lyricsWrap.scrollTo({
+        top: Math.max(0, desiredTop),
+        behavior: "smooth"
+      });
+      setTimeout(function () {
+        programmaticScroll = false;
+      }, 550);
+    }
+
+    function destacarLinha(idx, forcarScroll) {
+      if (idx === activeLineIndex && !forcarScroll) return;
+      activeLineIndex = idx;
+
+      for (let i = 0; i < lineNodes.length; i++) {
+        const n = lineNodes[i].el;
+        n.classList.toggle("is-active", i === idx);
+        n.classList.toggle("is-past", i < idx);
+      }
+
+      if (idx >= 0 && (forcarScroll || (autoScrollEnabled && !userScrolling))) {
+        const isUltima = idx === lineNodes.length - 1;
+        rolarParaLinha(lineNodes[idx].el, isUltima ? 0.08 : 0.36);
+      }
+    }
+
+    function atualizarProgressoLetra(tempoAtual, duracaoTotal, forcar) {
+      if (!duracaoTotal || !isFinite(duracaoTotal)) return;
+      if (MODO_SYNC && modoMarcacaoAtivo) return;
+
+      const tempos = obterTemposResolvidos(duracaoTotal);
+      if (!tempos.length || tempoAtual < tempos[0]) {
+        destacarLinha(-1, false);
+        if (forcar) {
+          lyricsWrap.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return;
+      }
+
+      let encontrado = 0;
+      for (let i = 0; i < tempos.length; i++) {
+        if (tempos[i] <= tempoAtual) {
+          encontrado = i;
+        }
+      }
+      destacarLinha(encontrado, !!forcar);
+    }
+
+    function iniciarRelogioLetra() {
+      pararRelogioLetra();
+      syncTickTimer = setInterval(function () {
+        if (syncRefs) {
+          syncRefs.clockEl.textContent = formatarTempoDec(obterTempoAtual());
+        }
+        if (audio.paused || !audio.duration || !isFinite(audio.duration)) return;
+        atualizarProgressoLetra(audio.currentTime, audio.duration, false);
+      }, 120);
+    }
+
+    function pararRelogioLetra() {
+      if (syncTickTimer) {
+        clearInterval(syncTickTimer);
+        syncTickTimer = null;
+      }
+    }
+
+    function marcarRolagemManual() {
+      if (programmaticScroll) return;
+      if (autoScrollEnabled && !modoMarcacaoAtivo && ((audio && !audio.paused) || simPlaying)) {
+        userScrolling = true;
+        btnSeguir.classList.add("is-visible");
+      }
+    }
+
+    lyricsWrap.addEventListener("touchstart", marcarRolagemManual, { passive: true });
+    lyricsWrap.addEventListener("wheel", marcarRolagemManual, { passive: true });
+
+    btnSeguir.addEventListener("click", function () {
+      userScrolling = false;
+      btnSeguir.classList.remove("is-visible");
+      if (activeLineIndex >= 0) destacarLinha(activeLineIndex, true);
+    });
+
+    btnAutoScroll.addEventListener("click", function () {
+      autoScrollEnabled = !autoScrollEnabled;
+      btnAutoScroll.classList.toggle("is-on", autoScrollEnabled);
+      btnAutoScroll.textContent = autoScrollEnabled ? "Rolagem: ON" : "Rolagem: OFF";
+      if (autoScrollEnabled) {
+        userScrolling = false;
+        btnSeguir.classList.remove("is-visible");
+        if (activeLineIndex >= 0) destacarLinha(activeLineIndex, true);
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // PAINEL OCULTO DE MARCAÇÃO (?sync=1)
+    // -------------------------------------------------------------------------
+    function escaparStringJs(txt) {
+      return String(txt).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function gerarCodigoLetra() {
+      const linhas = [];
+      let lineIdx = 0;
+      lyricsItems.forEach(function (item, idx) {
+        const virgula = idx < lyricsItems.length - 1 ? "," : "";
+        if (item.type === "section") {
+          linhas.push("      { type: 'section', text: '" + escaparStringJs(item.text) + "' }" + virgula);
+        } else if (item.type === "gap") {
+          linhas.push("      { type: 'gap' }" + virgula);
+        } else if (item.type === "line") {
+          const tVal = lineNodes[lineIdx].time;
+          const tParte = tVal !== null ? "t: " + tVal.toFixed(2) + ", " : "";
+          const bParte = item.blessing ? ", blessing: true" : "";
+          linhas.push(
+            "      { type: 'line', " + tParte + "text: '" + escaparStringJs(item.text) + "'" + bParte + " }" + virgula
+          );
+          lineIdx++;
+        }
+      });
+      return "    letra: [\n" + linhas.join("\n") + "\n    ]";
+    }
+
+    function atualizarPainelSync(fazerScroll) {
+      if (!syncRefs) return;
+
+      lineNodes.forEach(function (node, i) {
+        node.el.classList.toggle("ms-sync-next", modoMarcacaoAtivo && i === markIdx);
+        node.el.classList.toggle("is-active", modoMarcacaoAtivo && i === markIdx - 1);
+        node.el.classList.toggle("is-past", modoMarcacaoAtivo && i < markIdx - 1);
+      });
+
+      const total = lineNodes.length;
+      if (modoMarcacaoAtivo) {
+        syncRefs.btnMode.textContent = "Modo: Marcar";
+        if (markIdx < total) {
+          syncRefs.nextEl.textContent =
+            "Próximo (" + (markIdx + 1) + "/" + total + "): " + lineNodes[markIdx].text;
+          syncRefs.btnMark.disabled = false;
+          syncRefs.btnMark.textContent = "Marcar verso (" + (markIdx + 1) + "/" + total + ")";
+          if (fazerScroll) {
+            rolarParaLinha(lineNodes[markIdx].el, 0.36);
+          }
+        } else {
+          syncRefs.nextEl.textContent = "Todos os " + total + " versos marcados! Toque em Gerar código ou Testar.";
+          syncRefs.btnMark.disabled = true;
+          syncRefs.btnMark.textContent = "Concluído";
+        }
+      } else {
+        syncRefs.btnMode.textContent = "Modo: Testar";
+        syncRefs.nextEl.textContent = "Testando reprodução com os tempos marcados. Volte para Marcar se precisar ajustar.";
+        syncRefs.btnMark.disabled = true;
+        syncRefs.btnMark.textContent = "Testando...";
+      }
+
+      syncRefs.btnUndo.disabled = markIdx <= 0;
+    }
+
+    function marcarProximoVerso() {
+      if (!MODO_SYNC || !modoMarcacaoAtivo || markIdx >= lineNodes.length) return;
+      const agora = Math.max(0, Number(obterTempoAtual().toFixed(2)));
+      lineNodes[markIdx].time = agora;
+      markIdx++;
+      atualizarPainelSync(true);
+    }
+
+    function desfazerMarcacao() {
+      if (!MODO_SYNC || markIdx <= 0) return;
+      markIdx--;
+      lineNodes[markIdx].time = null;
+      modoMarcacaoAtivo = true;
+      atualizarPainelSync(true);
+    }
+
+    if (MODO_SYNC) {
+      const styleSync = document.createElement("style");
+      styleSync.textContent = [
+        ".ms-sync-panel{padding:9px 14px;border-top:1px solid rgba(216,180,103,.38);background:rgba(216,180,103,.08);flex-shrink:0;}",
+        ".ms-sync-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;font-size:.66rem;color:#f2dc9b;}",
+        ".ms-sync-badge{letter-spacing:.12em;text-transform:uppercase;font-weight:700;}",
+        ".ms-sync-clock{font-variant-numeric:tabular-nums;font-weight:600;background:rgba(0,0,0,.35);padding:2px 8px;border-radius:999px;border:1px solid rgba(216,180,103,.35);}",
+        ".ms-sync-next-line{font-size:.74rem;color:#fff8e2;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+        ".ms-sync-actions{display:flex;gap:6px;flex-wrap:wrap;}",
+        ".ms-sync-btn{flex:1;min-width:74px;padding:7px 9px;border-radius:10px;border:1px solid rgba(216,180,103,.45);background:rgba(15,18,26,.85);color:#f2dc9b;font-size:.72rem;font-weight:600;cursor:pointer;}",
+        ".ms-sync-btn:disabled{opacity:.45;cursor:default;}",
+        ".ms-sync-btn.primary{flex:2;background:linear-gradient(145deg,#f2dc9b,#d8b467);color:#14120e;border-color:transparent;}",
+        ".ms-lyric-line.ms-sync-next{outline:1px dashed rgba(242,220,155,.78);background:rgba(216,180,103,.12);color:#fff8e2;}",
+        ".ms-sync-export{position:fixed;inset:0;z-index:1300;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,7,11,.88);}",
+        ".ms-sync-export.is-open{display:flex;}",
+        ".ms-sync-export-box{width:100%;max-width:540px;background:#12151d;border:1px solid rgba(216,180,103,.5);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;color:#f6f2e9;}",
+        ".ms-sync-export-box textarea{width:100%;height:300px;background:#0a0d12;color:#f2dc9b;border:1px solid rgba(216,180,103,.3);border-radius:10px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:.72rem;line-height:1.45;resize:vertical;}"
+      ].join("");
+      document.head.appendChild(styleSync);
+
+      const panel = document.createElement("div");
+      panel.className = "ms-sync-panel";
+      panel.innerHTML =
+        '<div class="ms-sync-head">' +
+          '<span class="ms-sync-badge">Modo marcação (?sync=1)</span>' +
+          '<span class="ms-sync-clock" id="ms-sync-clock">00:00.0</span>' +
+        '</div>' +
+        '<div class="ms-sync-next-line" id="ms-sync-next"></div>' +
+        '<div class="ms-sync-actions">' +
+          '<button type="button" class="ms-sync-btn primary" id="ms-sync-mark">Marcar verso</button>' +
+          '<button type="button" class="ms-sync-btn" id="ms-sync-undo">Desfazer</button>' +
+          '<button type="button" class="ms-sync-btn" id="ms-sync-mode">Modo: Marcar</button>' +
+          '<button type="button" class="ms-sync-btn" id="ms-sync-export-btn">Gerar código</button>' +
+        '</div>';
+      modalPanel.insertBefore(panel, controlsEl);
+
+      const exportOverlay = document.createElement("div");
+      exportOverlay.className = "ms-sync-export";
+      exportOverlay.innerHTML =
+        '<div class="ms-sync-export-box">' +
+          '<div style="font-weight:600;color:#f2dc9b;font-size:.9rem;">Substitua o bloco letra: [...] no config.gs</div>' +
+          '<textarea id="ms-sync-textarea" readonly></textarea>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+            '<button type="button" class="ms-sync-btn" id="ms-sync-copy" style="flex:0 0 auto;padding:7px 14px;">Copiar código</button>' +
+            '<button type="button" class="ms-sync-btn primary" id="ms-sync-close-export" style="flex:0 0 auto;padding:7px 14px;">Fechar</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(exportOverlay);
+
+      syncRefs = {
+        clockEl: document.getElementById("ms-sync-clock"),
+        nextEl: document.getElementById("ms-sync-next"),
+        btnMark: document.getElementById("ms-sync-mark"),
+        btnUndo: document.getElementById("ms-sync-undo"),
+        btnMode: document.getElementById("ms-sync-mode"),
+        btnExport: document.getElementById("ms-sync-export-btn"),
+        exportOverlay: exportOverlay,
+        textarea: document.getElementById("ms-sync-textarea"),
+        btnCopy: document.getElementById("ms-sync-copy"),
+        btnCloseExport: document.getElementById("ms-sync-close-export")
+      };
+
+      syncRefs.btnMark.addEventListener("click", marcarProximoVerso);
+      syncRefs.btnUndo.addEventListener("click", desfazerMarcacao);
+
+      syncRefs.btnMode.addEventListener("click", function () {
+        modoMarcacaoAtivo = !modoMarcacaoAtivo;
+        if (!modoMarcacaoAtivo) {
+          userScrolling = false;
+          btnSeguir.classList.remove("is-visible");
+          atualizarPainelSync(false);
+          atualizarProgressoLetra(obterTempoAtual(), obterDuracaoAtual(), true);
+        } else {
+          atualizarPainelSync(true);
+        }
+      });
+
+      syncRefs.btnExport.addEventListener("click", function () {
+        syncRefs.textarea.value = gerarCodigoLetra();
+        syncRefs.exportOverlay.classList.add("is-open");
+        syncRefs.btnCopy.textContent = "Copiar código";
+        setTimeout(function () {
+          syncRefs.textarea.focus();
+          syncRefs.textarea.select();
+        }, 60);
+      });
+
+      syncRefs.btnCopy.addEventListener("click", function () {
+        const txt = syncRefs.textarea.value;
+        const ok = function () {
+          syncRefs.btnCopy.textContent = "Copiado!";
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(ok).catch(function () {
+            syncRefs.textarea.select();
+            try {
+              document.execCommand("copy");
+              ok();
+            } catch (e) {}
+          });
+        } else {
+          syncRefs.textarea.select();
+          try {
+            document.execCommand("copy");
+            ok();
+          } catch (e) {}
+        }
+      });
+
+      syncRefs.btnCloseExport.addEventListener("click", function () {
+        syncRefs.exportOverlay.classList.remove("is-open");
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (!modal.classList.contains("is-open")) return;
+        if (lbModal.classList.contains("is-open")) return;
+        if (syncRefs.exportOverlay.classList.contains("is-open")) return;
+        if (e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT")) return;
+        if (e.code === "Space" && modoMarcacaoAtivo) {
+          e.preventDefault();
+          marcarProximoVerso();
+        }
+      });
+
+      atualizarPainelSync(false);
+    }
+
+    function base64ParaBlobUrl(base64, mimeType) {
+      const limpo = base64.replace(/\s/g, "");
+      const binario = atob(limpo);
+      const tamanho = binario.length;
+      const bytes = new Uint8Array(tamanho);
+      for (let i = 0; i < tamanho; i++) {
+        bytes[i] = binario.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: mimeType || "audio/mpeg" });
+      return URL.createObjectURL(blob);
+    }
+
+    function iniciarTimerSimulado() {
+      pararTimerSimulado();
+      simPlaying = true;
+      atualizarVisualTocando(true);
+      simTimer = setInterval(function () {
+        if (!simPlaying) return;
+        simElapsed = Math.min(FALLBACK_DURATION_SEC, simElapsed + 0.2);
+        if (syncRefs) {
+          syncRefs.clockEl.textContent = formatarTempoDec(simElapsed);
+        }
+        if (!isDraggingSeek) {
+          seek.value = Math.round((simElapsed / FALLBACK_DURATION_SEC) * 1000);
+        }
+        timeCur.textContent = formatarTempo(simElapsed);
+        atualizarProgressoLetra(simElapsed, FALLBACK_DURATION_SEC, false);
+        if (simElapsed >= FALLBACK_DURATION_SEC) {
+          pararTimerSimulado();
+        }
+      }, 200);
+    }
+
+    function pararTimerSimulado() {
+      simPlaying = false;
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+      }
+      atualizarVisualTocando(false);
+    }
+
+    function ativarIframeFallback() {
+      isLoading = false;
+      usingIframeFallback = true;
+      audioReady = false;
+      driveIframe.src = IFRAME_PREVIEW_URL;
+      iframeBox.classList.add("is-active");
+      timeDur.textContent = "~" + formatarTempo(FALLBACK_DURATION_SEC);
+      setStatus("Dê play acima; use ▶ abaixo para rolar a letra", false);
+      atualizarVisualTocando(false);
+    }
+
+    function tentarLinkDireto() {
+      setStatus("Conectando ao áudio...", true);
+      let concluido = false;
+
+      const limpar = function () {
+        audio.removeEventListener("canplay", onCanPlay);
+        audio.removeEventListener("error", onErr);
+        clearTimeout(timeoutId);
+      };
+
+      const onCanPlay = function () {
+        if (concluido) return;
+        concluido = true;
+        limpar();
+        isLoading = false;
+        audioReady = true;
+        tentarTocarAudio();
+      };
+
+      const onErr = function () {
+        if (concluido) return;
+        concluido = true;
+        limpar();
+        ativarIframeFallback();
+      };
+
+      const timeoutId = setTimeout(onErr, 8000);
+
+      audio.addEventListener("canplay", onCanPlay, { once: true });
+      audio.addEventListener("error", onErr, { once: true });
+      audio.src = DIRECT_AUDIO_URL;
+      audio.load();
+    }
+
+    function tentarTocarAudio() {
+      if (!audioReady) return;
+      const p = audio.play();
+      if (p && typeof p.then === "function") {
+        p.then(function () {
+          setStatus(
+            MODO_SYNC
+              ? "Toque em Marcar verso (ou Espaço) quando cada frase começar"
+              : "Tocando agora • toque num verso para pular",
+            false
+          );
+          btnPlayPause.classList.remove("is-attention");
+        }).catch(function (err) {
+          if (err && err.name === "NotAllowedError") {
+            setStatus("Áudio pronto! Toque em ▶ para começar", false);
+            btnPlayPause.classList.add("is-attention");
+          } else {
+            setStatus("Toque em ▶ para ouvir", false);
+          }
+        });
+      }
+    }
+
+    function carregarMusica() {
+      if (audioReady || isLoading || usingIframeFallback) return;
+      isLoading = true;
+      setStatus("Carregando faixa da Mansão...", true);
+
+      if (typeof google !== "undefined" && google.script && google.script.run) {
+        let encerrado = false;
+        const timerSeguranca = setTimeout(function () {
+          if (encerrado) return;
+          encerrado = true;
+          tentarLinkDireto();
+        }, 28000);
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (encerrado) return;
+            encerrado = true;
+            clearTimeout(timerSeguranca);
+
+            if (res && res.base64) {
+              try {
+                if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+                audioObjectUrl = base64ParaBlobUrl(res.base64, res.mimeType || "audio/mpeg");
+                audio.src = audioObjectUrl;
+                audio.load();
+                audioReady = true;
+                isLoading = false;
+                tentarTocarAudio();
+                return;
+              } catch (e) {
+                // segue para link direto
+              }
+            }
+            tentarLinkDireto();
+          })
+          .withFailureHandler(function () {
+            if (encerrado) return;
+            encerrado = true;
+            clearTimeout(timerSeguranca);
+            tentarLinkDireto();
+          })
+          .obterAudioMansao();
+      } else {
+        tentarLinkDireto();
+      }
+    }
+
+    function alternarReproducao() {
+      if (usingIframeFallback) {
+        if (simPlaying) {
+          pararTimerSimulado();
+          setStatus("Rolagem da letra pausada", false);
+        } else {
+          iniciarTimerSimulado();
+          setStatus("Rolagem da letra ativa", false);
+        }
+        return;
+      }
+
+      if (!audioReady) {
+        carregarMusica();
+        return;
+      }
+
+      if (audio.paused) {
+        tentarTocarAudio();
+      } else {
+        audio.pause();
+        setStatus("Pausada", false);
+      }
+    }
+
+    function abrirModal() {
+      modal.classList.add("is-open");
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("ms-modal-open");
+      miniPlayer.classList.remove("is-visible");
+
+      if (!audioReady && !isLoading && !usingIframeFallback) {
+        carregarMusica();
+      } else if (audioReady && audio.paused && audio.currentTime === 0) {
+        tentarTocarAudio();
+      }
+    }
+
+    function minimizarModal() {
+      fecharLightboxCapa();
+      modal.classList.remove("is-open");
+      modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("ms-modal-open");
+      if ((audioReady && !audio.paused) || simPlaying || usingIframeFallback) {
+        posicionarMiniPlayer();
+        miniPlayer.classList.add("is-visible");
+      }
+    }
+
+    function fecharTudo() {
+      fecharLightboxCapa();
+      modal.classList.remove("is-open");
+      modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("ms-modal-open");
+      miniPlayer.classList.remove("is-visible");
+      if (syncRefs) syncRefs.exportOverlay.classList.remove("is-open");
+
+      pararRelogioLetra();
+      if (!audio.paused) audio.pause();
+      pararTimerSimulado();
+      if (usingIframeFallback) {
+        driveIframe.src = "";
+      }
+      atualizarVisualTocando(false);
+    }
+
+    audio.addEventListener("loadedmetadata", function () {
+      if (audio.duration && isFinite(audio.duration)) {
+        timeDur.textContent = formatarTempo(audio.duration);
+      }
+    });
+
+    audio.addEventListener("play", function () {
+      atualizarVisualTocando(true);
+      iniciarRelogioLetra();
+    });
+
+    audio.addEventListener("pause", function () {
+      pararRelogioLetra();
+      if (!usingIframeFallback) {
+        atualizarVisualTocando(false);
+      }
+    });
+
+    audio.addEventListener("timeupdate", function () {
+      if (syncRefs) {
+        syncRefs.clockEl.textContent = formatarTempoDec(audio.currentTime);
+      }
+      if (!audio.duration || !isFinite(audio.duration)) return;
+      if (!isDraggingSeek) {
+        seek.value = Math.round((audio.currentTime / audio.duration) * 1000);
+      }
+      timeCur.textContent = formatarTempo(audio.currentTime);
+      atualizarProgressoLetra(audio.currentTime, audio.duration, false);
+    });
+
+    audio.addEventListener("ended", function () {
+      pararRelogioLetra();
+      atualizarVisualTocando(false);
+      setStatus("Fim da faixa — toque na capa para ver os detalhes", false);
+      if (!modoMarcacaoAtivo) {
+        userScrolling = false;
+        btnSeguir.classList.remove("is-visible");
+        destacarLinha(lineNodes.length - 1, true);
+      }
+    });
+
+    btnAbrir.addEventListener("click", abrirModal);
+    btnMinimizar.addEventListener("click", minimizarModal);
+    btnFechar.addEventListener("click", fecharTudo);
+    btnMiniReabrir.addEventListener("click", abrirModal);
+    btnMiniPlay.addEventListener("click", alternarReproducao);
+    btnMiniFechar.addEventListener("click", fecharTudo);
+    btnPlayPause.addEventListener("click", alternarReproducao);
+
+    btnBack10.addEventListener("click", function () {
+      if (usingIframeFallback) {
+        simElapsed = Math.max(0, simElapsed - 10);
+        seek.value = Math.round((simElapsed / FALLBACK_DURATION_SEC) * 1000);
+        atualizarProgressoLetra(simElapsed, FALLBACK_DURATION_SEC, true);
+        timeCur.textContent = formatarTempo(simElapsed);
+      } else if (audioReady) {
+        audio.currentTime = Math.max(0, audio.currentTime - 10);
+      }
+    });
+
+    btnFwd10.addEventListener("click", function () {
+      if (usingIframeFallback) {
+        simElapsed = Math.min(FALLBACK_DURATION_SEC, simElapsed + 10);
+        seek.value = Math.round((simElapsed / FALLBACK_DURATION_SEC) * 1000);
+        atualizarProgressoLetra(simElapsed, FALLBACK_DURATION_SEC, true);
+        timeCur.textContent = formatarTempo(simElapsed);
+      } else if (audioReady && audio.duration) {
+        audio.currentTime = Math.min(audio.duration, audio.currentTime + 10);
+      }
+    });
+
+    btnRestart.addEventListener("click", function () {
+      userScrolling = false;
+      btnSeguir.classList.remove("is-visible");
+      if (usingIframeFallback) {
+        simElapsed = 0;
+        seek.value = 0;
+        timeCur.textContent = "00:00";
+        atualizarProgressoLetra(0, FALLBACK_DURATION_SEC, true);
+        iniciarTimerSimulado();
+      } else if (audioReady) {
+        audio.currentTime = 0;
+        atualizarProgressoLetra(0, audio.duration || FALLBACK_DURATION_SEC, true);
+        tentarTocarAudio();
+      }
+    });
+
+    seek.addEventListener("input", function () {
+      isDraggingSeek = true;
+      const frac = seek.value / 1000;
+      const dur = obterDuracaoAtual();
+      if (dur > 0) {
+        timeCur.textContent = formatarTempo(frac * dur);
+      }
+    });
+
+    seek.addEventListener("change", function () {
+      const frac = seek.value / 1000;
+      isDraggingSeek = false;
+      if (usingIframeFallback) {
+        simElapsed = frac * FALLBACK_DURATION_SEC;
+        atualizarProgressoLetra(simElapsed, FALLBACK_DURATION_SEC, true);
+      } else if (audioReady && audio.duration && isFinite(audio.duration)) {
+        audio.currentTime = frac * audio.duration;
+        atualizarProgressoLetra(audio.currentTime, audio.duration, true);
+      }
+    });
+
+    modal.addEventListener("click", function (e) {
+      if (e.target === modal) {
+        if ((audioReady && !audio.paused) || simPlaying) {
+          minimizarModal();
+        } else {
+          fecharTudo();
+        }
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (lbModal.classList.contains("is-open")) {
+        if (e.key === "Escape") {
+          fecharLightboxCapa();
+          return;
+        }
+        if (e.key === "+" || e.key === "=") {
+          const rect = lbViewport.getBoundingClientRect();
+          aplicarZoomAncorado(lbScale + 0.75, rect.left + rect.width / 2, rect.top + rect.height / 2, false);
+          return;
+        }
+        if (e.key === "-") {
+          const rect = lbViewport.getBoundingClientRect();
+          aplicarZoomAncorado(lbScale - 0.75, rect.left + rect.width / 2, rect.top + rect.height / 2, false);
+          return;
+        }
+        if (e.key === "0") {
+          lbScale = 1;
+          lbTx = 0;
+          lbTy = 0;
+          aplicarTransformLb(false);
+          return;
+        }
+        return;
+      }
+
+      if (e.key === "Escape" && modal.classList.contains("is-open")) {
+        if (syncRefs && syncRefs.exportOverlay.classList.contains("is-open")) {
+          syncRefs.exportOverlay.classList.remove("is-open");
+          return;
+        }
+        if ((audioReady && !audio.paused) || simPlaying) {
+          minimizarModal();
+        } else {
+          fecharTudo();
+        }
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      if (miniPlayer.classList.contains("is-visible")) posicionarMiniPlayer();
+      if (lbModal.classList.contains("is-open")) aplicarTransformLb(true);
+    });
+
+    window.addEventListener("beforeunload", function () {
+      pararRelogioLetra();
+      if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+    });
+
+    // =========================================================================
+    // 5. LETREIRO CONTÍNUO DO CARDÁPIO
+    // =========================================================================
+    const cardapio = CFG.cardapio || [];
+    const wrap = document.getElementById("cm-marquee-wrap");
+    const track = document.getElementById("cm-marquee-track");
+    const btnTicker = document.getElementById("cm-toggle-btn");
+    let ultimaLargura = 0;
+
+    function criarCard(grupo) {
+      const card = document.createElement("div");
+      card.className = "cm-card";
+
+      const nome = document.createElement("div");
+      nome.className = "cm-card-nome";
+      nome.textContent = grupo.nome;
+
+      const itens = document.createElement("div");
+      itens.className = "cm-card-itens";
+
+      grupo.itens.forEach(function (item, idx) {
+        if (idx > 0) {
+          const sep = document.createElement("span");
+          sep.className = "cm-sep";
+          sep.textContent = "•";
+          itens.appendChild(sep);
+        }
+        itens.appendChild(document.createTextNode(item));
+      });
+
+      card.appendChild(nome);
+      card.appendChild(itens);
+      return card;
+    }
+
+    function montarLetreiro() {
+      if (!cardapio.length) return;
+      track.innerHTML = "";
+      const grupo1 = document.createElement("div");
+      grupo1.className = "cm-marquee-group";
+      track.appendChild(grupo1);
+
+      let voltas = 0;
+      do {
+        cardapio.forEach(function (g) {
+          grupo1.appendChild(criarCard(g));
+        });
+        voltas++;
+      } while (grupo1.offsetWidth < wrap.clientWidth + 120 && voltas < 4);
+
+      const grupo2 = grupo1.cloneNode(true);
+      grupo2.setAttribute("aria-hidden", "true");
+      track.appendChild(grupo2);
+
+      const duracao = Math.max(18, Math.round(grupo1.offsetWidth / 55));
+      track.style.animationDuration = duracao + "s";
+      ultimaLargura = wrap.clientWidth;
+    }
+
+    let pausado = false;
+    function alternarPausaTicker() {
+      pausado = !pausado;
+      track.classList.toggle("cm-pausado", pausado);
+      btnTicker.textContent = pausado ? "Continuar" : "Pausar";
+    }
+
+    btnTicker.addEventListener("click", alternarPausaTicker);
+    wrap.addEventListener("click", alternarPausaTicker);
+
+    montarLetreiro();
+
+    let resizeTimer;
+    window.addEventListener("resize", function () {
+      if (Math.abs(wrap.clientWidth - ultimaLargura) < 40) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(montarLetreiro, 200);
+    });
+  })();
+</script>
